@@ -8,6 +8,9 @@
 #include <BoardConfig.h>
 #include <I2cBusLock.h>
 #include <M5Pm1.h>
+#if FREEINK_DEVICE_PAPERDIY
+#include <PaperDiyBoard.h>
+#endif
 #include <esp_idf_version.h>
 
 #if ESP_IDF_VERSION_MAJOR < 5
@@ -755,7 +758,7 @@ bool BatteryMonitor::hasGaugeBackend() const {
 }
 
 bool BatteryMonitor::hasM5Pm1Backend() const {
-  return BoardConfig::isM5StackPaperColor() || BoardConfig::isPaperMono();
+  return BoardConfig::isM5StackPaperColor() || BoardConfig::isPaperMono() || BoardConfig::isPaperDiy();
 }
 
 uint16_t BatteryMonitor::readPercentage() const {
@@ -1104,8 +1107,23 @@ bool BatteryMonitor::readM5Pm1Status(Status& status) const {
   }
 
   // Product semantics for Paper Mono: external supply present means charging.
-  status.chargingKnown = status.externalPowerKnown;
-  status.charging = status.externalPower;
+  // PaperDIY exposes the charger IC's active-low CHG_STAT on PM1 GPIO3.
+#if FREEINK_DEVICE_PAPERDIY
+  if (BoardConfig::isPaperDiy()) {
+    bool chargingPin = false;
+    if (freeink::paperdiy::readChargingPin(&chargingPin)) {
+      status.chargingKnown = true;
+      status.charging = chargingPin;
+    } else {
+      status.chargingKnown = status.externalPowerKnown;
+      status.charging = status.externalPower;
+    }
+  } else
+#endif
+  {
+    status.chargingKnown = status.externalPowerKnown;
+    status.charging = status.externalPower;
+  }
   return status.percentageKnown || status.millivoltsKnown || status.externalPowerKnown;
 }
 

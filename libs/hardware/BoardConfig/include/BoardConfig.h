@@ -70,6 +70,12 @@
 #ifndef FREEINK_DEVICE_PAPERS3
 #define FREEINK_DEVICE_PAPERS3 0
 #endif
+#ifndef FREEINK_DEVICE_PAPERDIY
+#define FREEINK_DEVICE_PAPERDIY 0
+#endif
+#if FREEINK_DEVICE_PAPERDIY
+#include "PaperDiyBoard.h"
+#endif
 #ifndef FREEINK_DEVICE_MURPHY_M4
 #define FREEINK_DEVICE_MURPHY_M4 0
 #endif
@@ -103,11 +109,11 @@
 // --- 2) Coherence: exactly one MCU family, at least one device ---------------
 #if !(FREEINK_DEVICE_X4 || FREEINK_DEVICE_X3 || FREEINK_DEVICE_X4PRO || FREEINK_DEVICE_X4CLASSIC || FREEINK_DEVICE_M5 || \
       FREEINK_DEVICE_MURPHY || FREEINK_DEVICE_SILKSCREEN || FREEINK_DEVICE_LILYGO || FREEINK_DEVICE_M5PAPER ||               \
-      FREEINK_DEVICE_STICKY || FREEINK_DEVICE_PAPERMONO || FREEINK_DEVICE_PAPERS3 || FREEINK_DEVICE_MURPHY_M4 ||         \
-      FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_ONEPAGE || FREEINK_DEVICE_WS397 || FREEINK_DEVICE_METALIO_EINK4 || \
-      FREEINK_DEVICE_PICCO || FREEINK_DEVICE_E1001)
+      FREEINK_DEVICE_STICKY || FREEINK_DEVICE_PAPERMONO || FREEINK_DEVICE_PAPERS3 || FREEINK_DEVICE_PAPERDIY ||              \
+      FREEINK_DEVICE_MURPHY_M4 || FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_ONEPAGE || FREEINK_DEVICE_WS397 ||                \
+      FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_PICCO || FREEINK_DEVICE_E1001)
 #error \
-    "FreeInk: no device selected. Pass at least one -DFREEINK_DEVICE_<NAME> (X4, X3, X4PRO, X4CLASSIC, M5, MURPHY, SILKSCREEN, LILYGO, M5PAPER, STICKY, PAPERMONO, PAPERS3, MURPHY_M4, EEGO_A4, ONEPAGE, WS397, METALIO_EINK4, PICCO, E1001) in your build env — see platformio.sample.ini."
+    "FreeInk: no device selected. Pass at least one -DFREEINK_DEVICE_<NAME> (X4, X3, X4PRO, X4CLASSIC, M5, MURPHY, SILKSCREEN, LILYGO, M5PAPER, STICKY, PAPERMONO, PAPERS3, PAPERDIY, MURPHY_M4, EEGO_A4, ONEPAGE, WS397, METALIO_EINK4, PICCO, E1001) in your build env — see platformio.sample.ini."
 #endif
 // Each device belongs to one MCU family; a binary targets exactly one. X3/X4 are
 // ESP32-C3; M5 PaperColor/Murphy/Silkscreen/LilyGo are ESP32-S3; M5Paper v1.1 is the
@@ -118,8 +124,8 @@
 #define FREEINK_MCU_S3                                                                                    \
   (FREEINK_DEVICE_M5 || FREEINK_DEVICE_MURPHY || FREEINK_DEVICE_SILKSCREEN || FREEINK_DEVICE_LILYGO ||        \
    FREEINK_DEVICE_STICKY || FREEINK_DEVICE_X4PRO || FREEINK_DEVICE_X4CLASSIC || FREEINK_DEVICE_PAPERMONO ||  \
-   FREEINK_DEVICE_PAPERS3 || FREEINK_DEVICE_MURPHY_M4 || FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_WS397 || FREEINK_DEVICE_METALIO_EINK4 || \
-   FREEINK_DEVICE_PICCO || FREEINK_DEVICE_E1001)
+   FREEINK_DEVICE_PAPERS3 || FREEINK_DEVICE_PAPERDIY || FREEINK_DEVICE_MURPHY_M4 || FREEINK_DEVICE_EEGO_A4 || \
+   FREEINK_DEVICE_WS397 || FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_PICCO || FREEINK_DEVICE_E1001)
 #define FREEINK_MCU_ESP32 (FREEINK_DEVICE_M5PAPER)
 #if (FREEINK_MCU_C3 + FREEINK_MCU_C61 + FREEINK_MCU_S3 + FREEINK_MCU_ESP32) != 1
 #error \
@@ -188,10 +194,10 @@
 #else
 #define FREEINK_DRIVER_UC8253_MURPHY 0
 #endif
-// LilyGo T5 S3 and M5Stack PaperS3: raw-parallel ED047TC1 via LovyanGFX (M5GFX).
+// LilyGo T5 S3, M5Stack PaperS3, and M5Stack PaperDIY: raw-parallel ED047TC1 via LovyanGFX (M5GFX).
 // External-bus driver; each board injects its own bus pins/power in an
-// LgfxEpdConfig (PaperS3's rails are plain GPIOs, LilyGo's ride a PMIC+expander).
-#if FREEINK_DEVICE_LILYGO || FREEINK_DEVICE_PAPERS3
+// LgfxEpdConfig (PaperS3's rails are plain GPIOs, PaperDIY uses M5PM1 GPIO2, LilyGo rides a PMIC+expander).
+#if FREEINK_DEVICE_LILYGO || FREEINK_DEVICE_PAPERS3 || FREEINK_DEVICE_PAPERDIY
 #define FREEINK_DRIVER_LGFX_EPD 1
 #else
 #define FREEINK_DRIVER_LGFX_EPD 0
@@ -485,6 +491,7 @@ enum class Board : uint8_t {
   Sticky,
   PaperMono,
   M5PaperS3,  // ESP32-S3 sibling of M5Paper v1.1: same ED047TC1 glass, no IT8951 — raw parallel via LovyanGFX
+  M5PaperDiy,  // M5Stack PaperDIY Complete Kit: ESP32-S3R8, ET047TC1 960x540 raw parallel, M5PM1 PMIC, 2 buttons, no touch
   EegoA4,     // EEGO Reader A4: ESP32-S3, UC8279C 768x552 SPI panel, GSLX680 touch, PCF8563 RTC
   OnePage,    // OnePage: ESP32-C61, SSD1677 800x480 SPI panel, 4-key ADC ladder + 3 side keys
   WsEpaper397,  // Waveshare ESP32-S3-ePaper-3.97: SSD1677 800x480, 3 keys + BOOT, AXP2101 PMIC
@@ -1570,6 +1577,54 @@ constexpr BoardProfile M5PAPER_S3 = {
     0,      // wifiMaxTxPower: radio default
     false};  // usbDetectActiveHigh: GPIO5 is driven LOW while a cable is attached
 
+// --- M5Stack PaperDIY Complete Kit (SKU: K159-B) — ESP32-S3R8 -----------------
+// 4.7" 960x540 16-gray ET047TC1 raw-parallel EPD via LovyanGFX (M5GFX), same
+// parallel bus pinout as PaperS3, with EPD_PWR on M5PM1 GPIO2 (I2C SDA41/SCL42)
+// and BST_EN on GPIO46. Touchless: 2 physical user buttons (KEY1/ButtonA=GPIO4,
+// KEY2/ButtonB=GPIO3, active-low) + M5PM1 power button (PY_BTN), driven with
+// InputStyle::DigitalTwoButton (short=Up/Down, hold=Back/Confirm, chord=Power).
+// MicroSD over SPI (SCK39/MISO40/MOSI38/CS47, DET48). Battery voltage, USB
+// power detect, and charging status (PM1 GPIO3 active-low) via M5PM1.
+constexpr BoardProfile M5PAPER_DIY = {
+    Board::M5PaperDiy,
+    "m5paper_diy",
+    InputStyle::DigitalTwoButton,
+    DisplayController::LgfxEpd,
+    960,
+    540,
+    {PIN_UNASSIGNED, PIN_UNASSIGNED, PIN_UNASSIGNED, PIN_UNASSIGNED, PIN_UNASSIGNED, PIN_UNASSIGNED,
+     PIN_UNASSIGNED},                            // no SPI display pins: parallel bus lives in LgfxEpdConfig
+    0,                                           // displaySpiHz n/a (external bus)
+    {39, 40, 38, 47, PIN_UNASSIGNED, false, 20000000},  // SD over SPI: SCLK39 MISO40 MOSI38 CS47
+    {PIN_UNASSIGNED, PIN_UNASSIGNED, PIN_UNASSIGNED, PIN_UNASSIGNED, 4, 3, PIN_UNASSIGNED, false},  // KEY1=G4(Up), KEY2=G3(Down), PWR via M5PM1
+    PIN_UNASSIGNED,  // batteryAdc: read via M5PM1 I2C
+    PIN_UNASSIGNED,  // batteryChargeStatus: read via M5PM1 GPIO3 (active-low)
+    2.0f,
+    PIN_UNASSIGNED,  // usbDetect: read via M5PM1 PWR_SRC
+    NO_TOUCH,
+    NO_FRONTLIGHT,
+    NO_AUDIO,
+    NO_LEDS,
+    NO_FLIP,
+    NO_SDMMC,
+    NO_GAUGE,
+    NO_MIC,
+    NO_SENSORS,
+    1.0f,  // uiScale: button-driven 4.7" 960x540
+    {},    // power: managed by M5PM1
+    0,     // displayControllerVariant
+    {},    // viewableInsets
+    false,
+    NO_I2C_FRONTLIGHT,
+    {},
+    0,
+    0,
+    0,
+    100,
+    100,
+    0,
+    false};
+
 // --- EEGO Reader A4 — ESP32-S3 N16R8, UC8279C (768x552) + GSLX680 touch -------
 // CrossPoint fork device; pins/resolution/calibration from stock-firmware RE,
 // none hardware-confirmed. See docs/eego-a4-support.md.
@@ -2268,6 +2323,8 @@ constexpr BoardProfile DEFAULT_DEVICE = LILYGO_T5S3;
 constexpr BoardProfile DEFAULT_DEVICE = M5PAPER_V11;
 #elif FREEINK_DEVICE_PAPERS3
 constexpr BoardProfile DEFAULT_DEVICE = M5PAPER_S3;
+#elif FREEINK_DEVICE_PAPERDIY
+constexpr BoardProfile DEFAULT_DEVICE = M5PAPER_DIY;
 #elif FREEINK_DEVICE_STICKY
 constexpr BoardProfile DEFAULT_DEVICE = STICKY;
 #elif FREEINK_DEVICE_X4PRO
@@ -2326,6 +2383,7 @@ FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_X4PRO, XTEINK_X4_PRO);
 FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_X4CLASSIC, XTEINK_X4_CLASSIC);
 FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_PAPERMONO, PAPER_MONO);
 FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_PAPERS3, M5PAPER_S3);
+FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_PAPERDIY, M5PAPER_DIY);
 FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_EEGO_A4, EEGO_A4);
 FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_ONEPAGE, ONEPAGE);
 FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_METALIO_EINK4, METALIO_EINK4);
@@ -2416,6 +2474,11 @@ inline bool selectDevice(Board which) {
       ACTIVE = M5PAPER_S3;
       break;
 #endif
+#if FREEINK_DEVICE_PAPERDIY
+    case Board::M5PaperDiy:
+      ACTIVE = M5PAPER_DIY;
+      break;
+#endif
 #if FREEINK_DEVICE_EEGO_A4
     case Board::EegoA4:
       ACTIVE = EEGO_A4;
@@ -2463,6 +2526,7 @@ inline bool isSilkscreen() { return ACTIVE.board == Board::Silkscreen; }
 [[deprecated("renamed to isSilkscreen()")]] inline bool isDeLink() { return isSilkscreen(); }
 inline bool isM5PaperV11() { return ACTIVE.board == Board::M5PaperV11; }
 inline bool isM5PaperS3() { return ACTIVE.board == Board::M5PaperS3; }
+inline bool isPaperDiy() { return ACTIVE.board == Board::M5PaperDiy; }
 inline bool isSticky() { return ACTIVE.board == Board::Sticky; }
 inline bool isX4Pro() { return ACTIVE.board == Board::XteinkX4Pro; }
 inline bool isX4Classic() { return ACTIVE.board == Board::XteinkX4Classic; }
@@ -2536,6 +2600,9 @@ inline void driveReleasingHold(int8_t pin, uint8_t level) {
 inline void holdPowerRails() {
 #if FREEINK_DEVICE_METALIO_EINK4
   if (isMetalioEInk4()) freeink::metalio::ensureBooted();
+#endif
+#if FREEINK_DEVICE_PAPERDIY
+  if (isPaperDiy()) freeink::paperdiy::ensureBooted();
 #endif
   for (const int8_t pin : {ACTIVE.power.latch0, ACTIVE.power.latch1}) {
     if (pin < 0) continue;

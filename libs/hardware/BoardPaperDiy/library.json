@@ -1,0 +1,9 @@
+{
+  "name": "BoardPaperDiy",
+  "version": "1.0.0",
+  "description": "M5Stack PaperDIY Complete Kit board support (ED047TC1 parallel EPD pin map + M5PM1 power hook)",
+  "build": {
+    "includeDir": "include",
+    "srcDir": "src"
+  }
+}
